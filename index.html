@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Mi CRUD Simple</title>
+  </head>
+  <body>
+    <h1>Mi Lista de Usuarios</h1>
+
+    <form id="formulario-usuario">
+      <h2>Añadir o Editar</h2>
+      <input type="hidden" id="usuario-id" />
+      <label for="nombre">Nombre:</label>
+      <input type="text" id="nombre" required /><br /><br />
+      <label for="correo">Correo:</label>
+      <input type="text" id="correo" required /><br /><br />
+      <button type="submit" id="btn-submit">Guardar Usuario</button>
+      <button type="button" id="btn-cancelar" style="display: none">
+        Cancelar
+      </button>
+    </form>
+
+    <h2>Lista Actual</h2>
+    <table border="1" id="tabla-usuarios">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Nombre</th>
+          <th>Correo</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+
+    <script>
+      document.addEventListener('DOMContentLoaded', () => {
+        const form = document.getElementById('formulario-usuario')
+        const tablaBody = document.querySelector('#tabla-usuarios tbody')
+        const btnSubmit = document.getElementById('btn-submit')
+        const btnCancelar = document.getElementById('btn-cancelar')
+        const usuarioIdInput = document.getElementById('usuario-id')
+
+        // 1. LISTAR (READ)
+        async function cargarUsuarios() {
+          const res = await fetch('/api/usuarios')
+          const usuarios = await res.json()
+
+          tablaBody.innerHTML = '' // Limpia la tabla
+          usuarios.forEach((user) => {
+            const fila = tablaBody.insertRow()
+            fila.innerHTML = `
+                        <td>${user.id}</td>
+                        <td>${user.nombre}</td>
+                        <td>${user.correo}</td>
+                        <td>
+                            <button onclick="editarUsuario(${user.id}, '${user.nombre}', '${user.correo}')">Editar</button>
+                            <button onclick="eliminarUsuario(${user.id})">Eliminar</button>
+                        </td>
+                    `
+          })
+        }
+
+        // 2. CREAR Y ACTUALIZAR (CREATE/UPDATE)
+        form.addEventListener('submit', async (e) => {
+          e.preventDefault()
+          const id = usuarioIdInput.value
+          const nombre = document.getElementById('nombre').value
+          const correo = document.getElementById('correo').value
+
+          const url = id ? `/api/usuarios/${id}` : '/api/usuarios'
+          const method = id ? 'PUT' : 'POST'
+
+          await fetch(url, {
+            method: method,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ nombre, correo }),
+          })
+
+          form.reset()
+          cancelarEdicion()
+          cargarUsuarios() // Recarga la tabla
+        })
+
+        // 3. ELIMINAR (DELETE)
+        window.eliminarUsuario = async (id) => {
+          if (confirm('¿Seguro que quieres borrarlo?')) {
+            await fetch(`/api/usuarios/${id}`, { method: 'DELETE' })
+            cargarUsuarios() // Recarga la tabla
+          }
+        }
+
+        // Funciones de la Interfaz
+        window.editarUsuario = (id, nombre, correo) => {
+          usuarioIdInput.value = id
+          document.getElementById('nombre').value = nombre
+          document.getElementById('correo').value = correo
+          btnSubmit.textContent = 'Actualizar'
+          btnCancelar.style.display = 'inline'
+        }
+
+        btnCancelar.addEventListener('click', cancelarEdicion)
+
+        function cancelarEdicion() {
+          usuarioIdInput.value = ''
+          form.reset()
+          btnSubmit.textContent = 'Guardar Usuario'
+          btnCancelar.style.display = 'none'
+        }
+
+        // Carga inicial
+        cargarUsuarios()
+      })
+    </script>
+  </body>
+</html>
